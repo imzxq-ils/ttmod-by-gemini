@@ -17,16 +17,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Organize project structure
+        run: |
+          mkdir -p app/src/main/java/com/vortextt/mod
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/values
+          [ -f build.gradle ] && mv build.gradle app/
+          [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/
+          [ -f xposed_init ] && mv xposed_init app/src/main/assets/
+          [ -f arrays.xml ] && mv arrays.xml app/src/main/res/values/
+          [ -f MainHook.java ] && mv MainHook.java app/src/main/java/com/vortextt/mod/
+          [ -f GlassOverlayMenu.java ] && mv GlassOverlayMenu.java app/src/main/java/com/vortextt/mod/
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Gradle Wrapper and build debug APK
+      - name: Build debug APK
         run: |
-          gradle wrapper --gradle-version 8.7 || true
-          chmod +x ./gradlew || true
           gradle assembleDebug --stacktrace
 
       - name: Upload debug APK artifact
