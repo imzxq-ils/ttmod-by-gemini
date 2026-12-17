@@ -1,0 +1,36 @@
+name: Build VortexTT Xposed APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle Wrapper and build debug APK
+        run: |
+          gradle wrapper --gradle-version 8.7 || true
+          chmod +x ./gradlew || true
+          gradle assembleDebug --stacktrace
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortextt-xposed-module
+          path: app/build/outputs/apk/debug/app-debug.apk
