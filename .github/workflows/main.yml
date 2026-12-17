@@ -23,16 +23,67 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Organize project structure and Gradle files
+      - name: Organize project structure, Xposed stub JAR and Gradle files
         run: |
           mkdir -p app/src/main/java/com/vortextt/mod
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/res/values
+          mkdir -p app/libs
           [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/
           [ -f xposed_init ] && mv xposed_init app/src/main/assets/
           [ -f arrays.xml ] && mv arrays.xml app/src/main/res/values/
           [ -f MainHook.java ] && mv MainHook.java app/src/main/java/com/vortextt/mod/
           [ -f GlassOverlayMenu.java ] && mv GlassOverlayMenu.java app/src/main/java/com/vortextt/mod/
+
+          mkdir -p /tmp/xposed-stub/de/robv/android/xposed/callbacks
+          cat <<'EOF' > /tmp/xposed-stub/de/robv/android/xposed/IXposedHookLoadPackage.java
+          package de.robv.android.xposed;
+          import de.robv.android.xposed.callbacks.XC_LoadPackage;
+          public interface IXposedHookLoadPackage {
+              void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable;
+          }
+          EOF
+
+          cat <<'EOF' > /tmp/xposed-stub/de/robv/android/xposed/XC_MethodHook.java
+          package de.robv.android.xposed;
+          public class XC_MethodHook {
+              public static class MethodHookParam {
+                  public Object thisObject;
+                  public Object[] args;
+                  public void setResult(Object result) {}
+              }
+              protected void beforeHookedMethod(MethodHookParam param) throws Throwable {}
+              protected void afterHookedMethod(MethodHookParam param) throws Throwable {}
+          }
+          EOF
+
+          cat <<'EOF' > /tmp/xposed-stub/de/robv/android/xposed/XposedBridge.java
+          package de.robv.android.xposed;
+          public final class XposedBridge {
+              public static void log(String text) {}
+          }
+          EOF
+
+          cat <<'EOF' > /tmp/xposed-stub/de/robv/android/xposed/XposedHelpers.java
+          package de.robv.android.xposed;
+          public final class XposedHelpers {
+              public static Object findAndHookMethod(Class<?> clazz, String methodName, Object... parameterTypesAndCallback) {
+                  return null;
+              }
+          }
+          EOF
+
+          cat <<'EOF' > /tmp/xposed-stub/de/robv/android/xposed/callbacks/XC_LoadPackage.java
+          package de.robv.android.xposed.callbacks;
+          public class XC_LoadPackage {
+              public static class LoadPackageParam {
+                  public String packageName;
+              }
+          }
+          EOF
+
+          javac -source 17 -target 17 $(find /tmp/xposed-stub -name "*.java")
+          jar cf app/libs/xposed-api-stub.jar -C /tmp/xposed-stub .
 
           cat <<'EOF' > settings.gradle
           pluginManagement {
@@ -89,7 +140,7 @@ jobs:
           }
 
           dependencies {
-              compileOnly 'de.robv.android.xposed:api:82'
+              compileOnly files('libs/xposed-api-stub.jar')
           }
           EOF
 
